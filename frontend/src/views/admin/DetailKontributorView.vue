@@ -31,6 +31,15 @@
                                 · WhatsApp: {{ kontributor.nomor_whatsapp || kontributor.phone_number }}
                             </span>
                         </p>
+                        <p v-if="kontributor.provinsi || kontributor.kabupaten_kota || kontributor.kecamatan"
+                            class="profile-joined">
+                            Domisili:
+                            {{
+                                [kontributor.kecamatan, kontributor.kabupaten_kota, kontributor.provinsi]
+                                    .filter(Boolean)
+                                    .join(', ')
+                            }}
+                        </p>
                     </div>
                 </div>
 

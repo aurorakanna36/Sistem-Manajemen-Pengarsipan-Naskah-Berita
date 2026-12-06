@@ -6,9 +6,16 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\GuestController;
 use App\Http\Controllers\Api\KontributorController;
 use App\Http\Controllers\Api\PublicBeritaController;
+use App\Http\Controllers\Api\WilayahController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/public/berita', [PublicBeritaController::class, 'index']);
+
+Route::prefix('wilayah')->group(function () {
+    Route::get('/provinces', [WilayahController::class, 'provinces']);
+    Route::get('/regencies/{provinceId}', [WilayahController::class, 'regencies']);
+    Route::get('/districts/{regencyId}', [WilayahController::class, 'districts']);
+});
 
 Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
@@ -37,23 +44,19 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::prefix('admin')->middleware('role.admin')->group(function () {
-        // Dashboard
         Route::get('/dashboard', [AdminReviewController::class, 'dashboard']);
 
-        // Naskah
         Route::get('/naskahs', [AdminReviewController::class, 'index']);
         Route::get('/naskahs/{id}', [AdminReviewController::class, 'show']);
         Route::post('/naskahs/{id}/decide', [AdminReviewController::class, 'decide']);
         Route::post('/naskahs/{id}/publish', [AdminReviewController::class, 'publish']);
 
-        // Kontributor (users)
         Route::get('/users', [AdminUserController::class, 'index']);
         Route::post('/users/{id}/verify', [AdminUserController::class, 'verify']);
         Route::delete('/users/{id}', [AdminUserController::class, 'destroy']);
         Route::get('/kontributor/{id}', [AdminUserController::class, 'showKontributor']);
         Route::get('/kontributor/{id}/download-document', [AdminUserController::class, 'downloadDocument']);
 
-        // Admin account management
         Route::get('/admins', [AdminUserController::class, 'listAdmins']);
         Route::post('/admins', [AdminUserController::class, 'storeAdmin']);
         Route::put('/admins/{id}', [AdminUserController::class, 'updateAdmin']);

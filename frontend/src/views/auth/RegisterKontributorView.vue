@@ -39,8 +39,74 @@
 
                     <div class="form-group">
                         <label for="instansi">Instansi / Lembaga <span class="required">*</span></label>
-                        <input id="instansi" v-model="form.instansi" type="text"
+                        <input id="instansi" v-model="form.instansi" type="text" maxlength="100"
                             placeholder="Nama instansi atau lembaga Anda" />
+                    </div>
+
+                    <!-- WILAYAH DOMISILI BERTINGKAT -->
+                    <div class="wilayah-section">
+                        <div class="form-group">
+                            <label for="provinsi">Provinsi <span class="required">*</span></label>
+                            <select id="provinsi" v-model="selectedProvinceId" class="select-input"
+                                :disabled="loadingProvinces" @change="onProvinceChange" required>
+                                <option value="">
+                                    {{ loadingProvinces ? 'Memuat daftar provinsi...' : '-- Pilih Provinsi --' }}
+                                </option>
+                                <option v-for="prov in provinces" :key="prov.id" :value="prov.id">
+                                    {{ prov.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="kabupaten_kota">Kota / Kabupaten <span class="required">*</span></label>
+                                <div class="select-lock-wrap" @click="handleLockedSelectClick('regency')">
+                                    <select id="kabupaten_kota" v-model="selectedRegencyId" class="select-input"
+                                        :disabled="!selectedProvinceId || loadingRegencies"
+                                        @change="onRegencyChange" required>
+                                        <option value="">
+                                            {{
+                                                !selectedProvinceId
+                                                    ? '-- Pilih provinsi terlebih dahulu --'
+                                                    : loadingRegencies
+                                                        ? 'Memuat kota/kabupaten...'
+                                                        : '-- Pilih Kota / Kabupaten --'
+                                            }}
+                                        </option>
+                                        <option v-for="reg in regencies" :key="reg.id" :value="reg.id">
+                                            {{ reg.name }}
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="kecamatan">Kecamatan <span class="required">*</span></label>
+                                <div class="select-lock-wrap" @click="handleLockedSelectClick('district')">
+                                    <select id="kecamatan" v-model="selectedDistrictId" class="select-input"
+                                        :disabled="!selectedRegencyId || loadingDistricts"
+                                        @change="onDistrictChange" required>
+                                        <option value="">
+                                            {{
+                                                !selectedRegencyId
+                                                    ? '-- Pilih kota/kabupaten terlebih dahulu --'
+                                                    : loadingDistricts
+                                                        ? 'Memuat kecamatan...'
+                                                        : '-- Pilih Kecamatan --'
+                                            }}
+                                        </option>
+                                        <option v-for="dist in districts" :key="dist.id" :value="dist.id">
+                                            {{ dist.name }}
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p v-if="wilayahHint" class="wilayah-hint-alert">
+                            ⚠️ {{ wilayahHint }}
+                        </p>
                     </div>
 
                     <div class="form-row">
@@ -62,7 +128,23 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="surat_administrasi">Surat Administrasi <span class="required">*</span></label>
+                        <label for="surat_administrasi">Surat Administrasi / Surat Kesanggupan <span class="required">*</span></label>
+
+                        <div class="template-download-box">
+                            <div class="template-info">
+                                <span class="template-title">Format Surat Kesanggupan</span>
+                                <span class="template-desc">Belum memiliki format surat? Unduh template resmi sebelum mengunggah berkas.</span>
+                            </div>
+                            <button type="button" class="btn-download-template" @click="handleDownloadTemplateSurat">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                    <polyline points="7 10 12 15 17 10" />
+                                    <line x1="12" y1="15" x2="12" y2="3" />
+                                </svg>
+                                <span>Unduh Format</span>
+                            </button>
+                        </div>
+
                         <input id="surat_administrasi" type="file" accept=".pdf,.jpg,.jpeg,.png"
                             @change="handleSuratChange" />
                     </div>
@@ -111,6 +193,22 @@
                         </div>
                     </div>
 
+                    <!-- CHECKLIST SYARAT DAN KETENTUAN -->
+                    <div class="terms-agreement-box" :class="{ 'terms-highlight': termsErrorHighlight }">
+                        <label class="terms-label">
+                            <input type="checkbox" v-model="agreedToTerms" class="terms-checkbox"
+                                @change="termsErrorHighlight = false" />
+                            <span class="terms-text">
+                                Saya menyetujui
+                                <a href="https://hariancakrawala.com/privacy-policy-2/" target="_blank"
+                                    rel="noopener noreferrer" class="terms-link" @click.stop>
+                                    syarat dan ketentuan
+                                </a>
+                                yang berlaku. <span class="required">*</span>
+                            </span>
+                        </label>
+                    </div>
+
                     <!-- TOMBOL DAFTAR -->
                     <button type="submit" class="btn-submit" :disabled="loading">
                         <span v-if="loading">Mendaftarkan...</span>
@@ -124,21 +222,143 @@
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '../../api/index.js'
 import Swal from 'sweetalert2'
 
 const router = useRouter()
 
+// Isi URL/path template resmi surat kesanggupan di sini ketika file sudah tersedia
+const TEMPLATE_SURAT_URL = ''
+
 const form = ref({
     nama_lengkap: '',
     email: '',
     nomor_whatsapp: '',
     instansi: '',
+    provinsi: '',
+    kabupaten_kota: '',
+    kecamatan: '',
     password: '',
     password_confirmation: '',
 })
+
+// WILAYAH DOMISILI BERTINGKAT
+const provinces = ref([])
+const regencies = ref([])
+const districts = ref([])
+
+const selectedProvinceId = ref('')
+const selectedRegencyId = ref('')
+const selectedDistrictId = ref('')
+
+const loadingProvinces = ref(false)
+const loadingRegencies = ref(false)
+const loadingDistricts = ref(false)
+const wilayahHint = ref('')
+
+// CHECKLIST SYARAT & KETENTUAN
+const agreedToTerms = ref(false)
+const termsErrorHighlight = ref(false)
+
+onMounted(async () => {
+    await fetchProvinces()
+})
+
+async function fetchProvinces() {
+    loadingProvinces.value = true
+    try {
+        const res = await api.wilayah.getProvinces()
+        provinces.value = res.data?.data || []
+    } catch {
+        provinces.value = []
+    } finally {
+        loadingProvinces.value = false
+    }
+}
+
+async function onProvinceChange() {
+    wilayahHint.value = ''
+    selectedRegencyId.value = ''
+    selectedDistrictId.value = ''
+    regencies.value = []
+    districts.value = []
+    form.value.kabupaten_kota = ''
+    form.value.kecamatan = ''
+
+    const found = provinces.value.find(p => String(p.id) === String(selectedProvinceId.value))
+    form.value.provinsi = found ? found.name : ''
+
+    if (!selectedProvinceId.value) return
+
+    loadingRegencies.value = true
+    try {
+        const res = await api.wilayah.getRegencies(selectedProvinceId.value)
+        regencies.value = res.data?.data || []
+    } catch {
+        regencies.value = []
+    } finally {
+        loadingRegencies.value = false
+    }
+}
+
+async function onRegencyChange() {
+    wilayahHint.value = ''
+    selectedDistrictId.value = ''
+    districts.value = []
+    form.value.kecamatan = ''
+
+    const found = regencies.value.find(r => String(r.id) === String(selectedRegencyId.value))
+    form.value.kabupaten_kota = found ? found.name : ''
+
+    if (!selectedRegencyId.value) return
+
+    loadingDistricts.value = true
+    try {
+        const res = await api.wilayah.getDistricts(selectedRegencyId.value)
+        districts.value = res.data?.data || []
+    } catch {
+        districts.value = []
+    } finally {
+        loadingDistricts.value = false
+    }
+}
+
+function onDistrictChange() {
+    wilayahHint.value = ''
+    const found = districts.value.find(d => String(d.id) === String(selectedDistrictId.value))
+    form.value.kecamatan = found ? found.name : ''
+}
+
+function handleLockedSelectClick(level) {
+    if (level === 'regency' && !selectedProvinceId.value) {
+        wilayahHint.value = 'Silakan pilih Provinsi terlebih dahulu sebelum memilih Kota/Kabupaten.'
+    } else if (level === 'district' && !selectedRegencyId.value) {
+        wilayahHint.value = !selectedProvinceId.value
+            ? 'Silakan pilih Provinsi dan Kota/Kabupaten terlebih dahulu.'
+            : 'Silakan pilih Kota/Kabupaten terlebih dahulu sebelum memilih Kecamatan.'
+    }
+}
+
+function handleDownloadTemplateSurat() {
+    if (!TEMPLATE_SURAT_URL) {
+        Swal.fire({
+            icon: 'info',
+            title: 'Format Surat Belum Tersedia',
+            text: 'Format template Surat Kesanggupan sedang disiapkan oleh tim redaksi dan akan segera tersedia untuk diunduh.',
+            confirmButtonColor: '#0d5c4d'
+        })
+        return
+    }
+
+    const link = document.createElement('a')
+    link.href = TEMPLATE_SURAT_URL
+    link.setAttribute('download', 'format_surat_kesanggupan_cakrawala.docx')
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+}
 
 const ktpFile = ref(null)
 const suratFile = ref(null)
@@ -273,6 +493,19 @@ function handleSuratChange(event) {
 // PROSES PENDAFTARAN
 async function handleRegister() {
 
+    if (!form.value.provinsi || !form.value.kabupaten_kota || !form.value.kecamatan) {
+        errorMessage.value = 'Silakan lengkapi wilayah domisili (Provinsi, Kota/Kabupaten, dan Kecamatan).'
+
+        Swal.fire({
+            icon: 'warning',
+            title: 'Wilayah Domisili Belum Lengkap',
+            text: 'Silakan pilih Provinsi, Kota/Kabupaten, dan Kecamatan domisili Anda.',
+            confirmButtonColor: '#0d5c4d'
+        })
+
+        return
+    }
+
     if (!hasSignature.value) {
         errorMessage.value = 'Silakan bubuhkan tanda tangan terlebih dahulu.'
 
@@ -280,6 +513,20 @@ async function handleRegister() {
             icon: 'warning',
             title: 'Tanda Tangan Belum Diisi',
             text: 'Silakan bubuhkan tanda tangan sebelum mendaftar.',
+            confirmButtonColor: '#0d5c4d'
+        })
+
+        return
+    }
+
+    if (!agreedToTerms.value) {
+        termsErrorHighlight.value = true
+        errorMessage.value = 'Anda harus menyetujui syarat dan ketentuan yang berlaku.'
+
+        Swal.fire({
+            icon: 'warning',
+            title: 'Persetujuan Diperlukan',
+            text: 'Silakan centang persetujuan syarat dan ketentuan yang berlaku sebelum mendaftar.',
             confirmButtonColor: '#0d5c4d'
         })
 
@@ -316,6 +563,11 @@ async function handleRegister() {
         if (form.value.instansi) {
             formData.append('instansi', form.value.instansi)
         }
+
+        formData.append('provinsi', form.value.provinsi)
+        formData.append('kabupaten_kota', form.value.kabupaten_kota)
+        formData.append('kecamatan', form.value.kecamatan)
+        formData.append('agreed_to_terms', agreedToTerms.value ? '1' : '0')
 
         formData.append('password', form.value.password)
 
@@ -545,8 +797,144 @@ async function handleRegister() {
     outline: none;
 }
 
-.form-group input:focus {
+.form-group input:focus,
+.select-input:focus {
     border-color: #0f4c81;
+}
+
+.wilayah-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.select-lock-wrap {
+    width: 100%;
+}
+
+.select-input {
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    color: #0f172a;
+    background: white;
+    transition: border-color 0.2s, background-color 0.2s;
+    outline: none;
+    cursor: pointer;
+}
+
+.select-input:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.wilayah-hint-alert {
+    margin: -0.25rem 0 0;
+    font-size: 0.78rem;
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    padding: 0.45rem 0.7rem;
+}
+
+.template-download-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    margin-bottom: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.template-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    flex: 1;
+    min-width: 180px;
+}
+
+.template-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #166534;
+}
+
+.template-desc {
+    font-size: 0.76rem;
+    color: #15803d;
+    line-height: 1.35;
+}
+
+.btn-download-template {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    background: #0f8168;
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s;
+}
+
+.btn-download-template:hover {
+    background: #0d5c4d;
+}
+
+.terms-agreement-box {
+    padding: 0.75rem 0.9rem;
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.terms-agreement-box.terms-highlight {
+    border-color: #ef4444;
+    background: #fef2f2;
+}
+
+.terms-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    cursor: pointer;
+    font-size: 0.84rem;
+    color: #334155;
+    line-height: 1.45;
+}
+
+.terms-checkbox {
+    margin-top: 0.15rem;
+    width: 16px;
+    height: 16px;
+    accent-color: #0f8168;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.terms-link {
+    color: #0f8168;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.terms-link:hover {
+    color: #0d5c4d;
 }
 
 .btn-submit {

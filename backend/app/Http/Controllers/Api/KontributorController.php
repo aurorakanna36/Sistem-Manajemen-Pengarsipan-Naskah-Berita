@@ -141,6 +141,9 @@ class KontributorController extends Controller
                 'name' => $user->nama_lengkap,
                 'email' => $user->email,
                 'instansi' => $user->instansi,
+                'provinsi' => $user->provinsi,
+                'kabupaten_kota' => $user->kabupaten_kota,
+                'kecamatan' => $user->kecamatan,
                 'nomor_whatsapp' => $user->nomor_whatsapp,
             ],
             'stats' => [

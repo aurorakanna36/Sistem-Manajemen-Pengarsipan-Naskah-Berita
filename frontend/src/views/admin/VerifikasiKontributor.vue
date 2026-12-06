@@ -71,6 +71,17 @@
                             </div>
 
                             <div class="form-group full-width">
+                                <label>Wilayah Domisili</label>
+                                <div class="data-field">
+                                    {{
+                                        [kontributor.kecamatan, kontributor.kabupaten_kota, kontributor.provinsi]
+                                            .filter(Boolean)
+                                            .join(', ') || '-'
+                                    }}
+                                </div>
+                            </div>
+
+                            <div class="form-group full-width">
                                 <label>Tanggal mendaftar</label>
                                 <div class="data-field">
                                     {{ formatDate(kontributor.created_at) }}

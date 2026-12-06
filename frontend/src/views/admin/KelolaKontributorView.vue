@@ -38,6 +38,15 @@
                         <div class="pending-meta-text">
                             {{ user.instansi || 'Umum' }} · Mendaftar {{ formatDate(user.created_at) }}
                         </div>
+                        <button
+                            v-if="user.provinsi || user.kabupaten_kota || user.kecamatan"
+                            type="button"
+                            class="pending-domisili-btn"
+                            @click="showDomisiliModal(user)"
+                            title="Klik untuk melihat detail domisili"
+                        >
+                            📍 {{ formatDomisiliShort(user) }}
+                        </button>
                         <div class="pending-btn-row">
                             <router-link :to="`/admin/verifikasi-kontributor/${user.id}`" class="btn-verify">
                                 Verifikasi
@@ -66,6 +75,7 @@
                             <tr>
                                 <th>Kontributor</th>
                                 <th>Instansi</th>
+                                <th>Wilayah</th>
                                 <th>Naskah</th>
                                 <th>Status</th>
                                 <th class="text-right">Aksi</th>
@@ -85,6 +95,18 @@
                                     </div>
                                 </td>
                                 <td>{{ user.instansi || '-' }}</td>
+                                <td>
+                                    <button
+                                        v-if="user.provinsi || user.kabupaten_kota || user.kecamatan"
+                                        type="button"
+                                        class="domisili-btn"
+                                        @click="showDomisiliModal(user)"
+                                        title="Klik untuk melihat Provinsi & Kota/Kabupaten"
+                                    >
+                                        📍 {{ formatDomisiliShort(user) }}
+                                    </button>
+                                    <span v-else class="domisili-empty">-</span>
+                                </td>
                                 <td>{{ user.naskah_count ?? '-' }}</td>
                                 <td>
                                     <span class="status-badge" :class="statusClass(user.status_verifikasi)">
@@ -115,6 +137,7 @@
 import { ref, computed, onMounted } from 'vue'
 import AdminLayout from './AdminLayout.vue'
 import api from '@/api/index.js'
+import Swal from 'sweetalert2'
 
 const currentTab = ref('kontributor')
 const searchQuery = ref('')
@@ -155,9 +178,36 @@ const filteredUsers = computed(() => {
     return list.filter(u => {
         const name = (u.nama_lengkap || u.name || '').toLowerCase()
         const email = (u.email || '').toLowerCase()
-        return name.includes(q) || email.includes(q)
+        const prov = (u.provinsi || '').toLowerCase()
+        const kab = (u.kabupaten_kota || '').toLowerCase()
+        const kec = (u.kecamatan || '').toLowerCase()
+        return name.includes(q) || email.includes(q) || prov.includes(q) || kab.includes(q) || kec.includes(q)
     })
 })
+
+function formatDomisiliShort(user) {
+    if (user.kabupaten_kota && user.provinsi) {
+        return `${user.kabupaten_kota}, ${user.provinsi}`
+    }
+    return user.kabupaten_kota || user.provinsi || user.kecamatan || '-'
+}
+
+function showDomisiliModal(user) {
+    const nama = user.nama_lengkap || user.name || 'Kontributor'
+    Swal.fire({
+        title: `Domisili ${nama}`,
+        html: `
+            <div style="text-align: left; font-size: 0.92rem; line-height: 1.7; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.9rem 1.1rem;">
+                <div><strong>Provinsi:</strong> ${user.provinsi || '-'}</div>
+                <div><strong>Kota / Kabupaten:</strong> ${user.kabupaten_kota || '-'}</div>
+                <div><strong>Kecamatan:</strong> ${user.kecamatan || '-'}</div>
+            </div>
+        `,
+        icon: 'info',
+        confirmButtonText: 'Tutup',
+        confirmButtonColor: '#0F6B63',
+    })
+}
 
 function formatDate(dateStr) {
     if (!dateStr) return '-'
@@ -666,6 +716,38 @@ onMounted(() => {
 
 .link-view:hover {
     text-decoration: underline;
+}
+
+.domisili-btn,
+.pending-domisili-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.28rem 0.65rem;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: left;
+}
+
+.domisili-btn:hover,
+.pending-domisili-btn:hover {
+    background: #ecfdf5;
+    border-color: #0f8168;
+    color: #0f8168;
+}
+
+.pending-domisili-btn {
+    margin-bottom: 0.75rem;
+}
+
+.domisili-empty {
+    color: var(--adm-text-muted);
 }
 
 .link-edit {

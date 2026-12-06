@@ -13,6 +13,12 @@ const api = {
     getBerita: () => http.get("/public/berita"),
   },
 
+  wilayah: {
+    getProvinces: () => http.get("/wilayah/provinces"),
+    getRegencies: (provinceId) => http.get(`/wilayah/regencies/${provinceId}`),
+    getDistricts: (regencyId) => http.get(`/wilayah/districts/${regencyId}`),
+  },
+
   guest: {
     kirimNaskah: (formData) =>
       http.post("/guest/kirim-naskah", formData),

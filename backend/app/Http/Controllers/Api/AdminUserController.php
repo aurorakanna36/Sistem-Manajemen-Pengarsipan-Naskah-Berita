@@ -33,6 +33,9 @@ class AdminUserController extends Controller
                 $q->where('nama_lengkap', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('instansi', 'like', "%{$search}%")
+                  ->orWhere('provinsi', 'like', "%{$search}%")
+                  ->orWhere('kabupaten_kota', 'like', "%{$search}%")
+                  ->orWhere('kecamatan', 'like', "%{$search}%")
                   ->orWhere('nomor_whatsapp', 'like', "%{$search}%");
             });
         }
@@ -58,6 +61,9 @@ class AdminUserController extends Controller
             'nomor_whatsapp'    => $u->nomor_whatsapp,
             'phone_number'      => $u->nomor_whatsapp,
             'instansi'          => $u->instansi,
+            'provinsi'          => $u->provinsi,
+            'kabupaten_kota'    => $u->kabupaten_kota,
+            'kecamatan'         => $u->kecamatan,
             'status_verifikasi' => $u->status_verifikasi,
             'file_path'         => $u->file_path ?: null,
             'surat_administrasi'=> $u->file_path ?: null,
@@ -237,6 +243,9 @@ class AdminUserController extends Controller
                 'email_cakrawala_preview' => $suggestedEmail,
                 'nomor_whatsapp'    => $user->nomor_whatsapp,
                 'instansi'          => $user->instansi,
+                'provinsi'          => $user->provinsi,
+                'kabupaten_kota'    => $user->kabupaten_kota,
+                'kecamatan'         => $user->kecamatan,
                 'status_verifikasi' => $user->status_verifikasi,
                 'file_path'         => $user->file_path ?: null,
                 'foto_identitas'    => $user->foto_identitas ?: null,
@@ -353,7 +362,7 @@ class AdminUserController extends Controller
             'email'          => ['required', 'email', 'unique:users,email'],
             'password'       => ['required', 'string', 'min:6'],
             'nomor_whatsapp' => ['nullable', 'string', 'max:20'],
-            'instansi'       => ['nullable', 'string', 'max:255'],
+            'instansi'       => ['nullable', 'string', 'max:100'],
         ]);
 
         $user = User::create([
@@ -391,7 +400,7 @@ class AdminUserController extends Controller
             'email'          => ['sometimes', 'required', 'email', 'unique:users,email,' . $id],
             'password'       => ['nullable', 'string', 'min:6'],
             'nomor_whatsapp' => ['nullable', 'string', 'max:20'],
-            'instansi'       => ['nullable', 'string', 'max:255'],
+            'instansi'       => ['nullable', 'string', 'max:100'],
         ]);
 
         $data = $request->only(['nama_lengkap', 'email', 'nomor_whatsapp', 'instansi']);
