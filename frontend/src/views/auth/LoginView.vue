@@ -2,8 +2,8 @@
     <div class="login-page">
         <div class="login-left">
             <div class="brand">
-                <div class="brand-logo">HC</div>
                 <h1 class="brand-name">Harian Cakrawala</h1>
+                <p class="brand-slogan">Berita Peristiwa Indonesia Terkini</p>
                 <p class="brand-tagline">Sistem Manajemen Pengarsipan Naskah Berita</p>
             </div>
             <div class="brand-footer">
@@ -139,15 +139,27 @@ async function handleLogin() {
 }
 
 .brand-name {
-    font-size: 2rem;
-    font-weight: 700;
-    margin: 0 0 0.5rem;
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #FF5722;
+    margin: 0 0 0.1rem;
+    letter-spacing: -0.8px;
+    margin-bottom: -10px;
+}
+
+.brand-slogan {
+    color: #999999;
+    font-size: 1rem;
+    font-style: italic;
+    margin: 0 0 0.4rem;
+    line-height: 1.5;
 }
 
 .brand-tagline {
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(255, 255, 255, 0.75);
     font-size: 0.95rem;
     line-height: 1.5;
+    margin: 0;
 }
 
 .brand-footer {

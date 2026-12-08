@@ -2,8 +2,8 @@
     <div class="register-page">
         <div class="register-left">
             <div class="brand">
-                <div class="brand-logo">HC</div>
                 <h1 class="brand-name">Harian Cakrawala</h1>
+                <p class="brand-slogan">Berita Peristiwa Indonesia Terkini</p>
                 <p class="brand-tagline">Bergabunglah sebagai kontributor tetap dan kirimkan naskah berita Anda ke
                     redaksi kami.</p>
             </div>
@@ -677,24 +677,21 @@ async function handleRegister() {
     color: white;
 }
 
-.brand-logo {
-    width: 56px;
-    height: 56px;
-    background: rgba(255, 255, 255, 0.15);
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.3rem;
-    font-weight: 700;
-    margin-bottom: 1.25rem;
-}
-
 .brand-name {
     font-size: 1.6rem;
-    font-weight: 700;
-    margin: 0 0 0.75rem;
+    font-weight: 800;
+    color: #FF5722;
+    margin: 0 0 0.1rem;
+    letter-spacing: -0.8px;
+    margin-bottom: -10px;
+}
+
+.brand-slogan {
+    color: #999999;
+    font-size: 0.65rem;
+    font-style: italic;
+    margin: 0 0 0.4rem;
+    line-height: 1.5;
 }
 
 .brand-tagline {
